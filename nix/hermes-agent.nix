@@ -22,6 +22,13 @@
   wl-clipboard,
   xclip,
 
+  # For building maurix with e2ee. There is no pre-built wheel for python olm
+  # for MacOS, and the compilation fails because the C code uses feature that
+  # llvm does not like. We pull in the pre-built python olm package from nixpkgs
+  # and then insert that into the python site-packages, bypassing uv.
+  olm,
+  python312Packages,
+
   # Flake inputs — passed explicitly by packages.nix and overlays.nix
   uv2nix,
   pyproject-nix,
@@ -88,7 +95,14 @@ let
     git
     openssh
     ffmpeg
+    olm
     tirith
+
+    # You still need to install them in uv, like this:
+    # $ uv pip install 'mautrix[encryption]' --no-deps  # do not install deps to avoid Mac OLM compile error
+    # $ uv pip install aiohttp attrs yarl base58 pycryptodome unpaddedbase64 asyncpg aiosqlite # deps for mautrix and olm
+    python312Packages.mautrix
+    python312Packages.python-olm
   ]
   ++ lib.optionals stdenv.isLinux [
     wl-clipboard
@@ -229,6 +243,8 @@ stdenv.mkDerivation (finalAttrs: {
         echo "hermes-agent: installing Python dependencies..."
         uv venv .venv --python ${python312}/bin/python3 2>/dev/null || true
         source .venv/bin/activate
+        # Link the Nix python3XXPackages to the venv
+        ln -snf ${python312Packages.python-olm}/${sitePackagesPath}/* .venv/${sitePackagesPath}/
         uv pip install -e ".[all]"
         [ -d mini-swe-agent ] && uv pip install -e ./mini-swe-agent 2>/dev/null || true
         mkdir -p .nix-stamps
@@ -236,6 +252,8 @@ stdenv.mkDerivation (finalAttrs: {
       else
         source .venv/bin/activate
         export HERMES_PYTHON=${hermesVenv}/bin/python3
+        # Link the Nix python3XXPackages to the venv
+        ln -snf ${python312Packages.python-olm}/${sitePackagesPath}/* .venv/${sitePackagesPath}/
       fi
     '';
   };

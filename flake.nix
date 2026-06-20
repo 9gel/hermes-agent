@@ -34,6 +34,16 @@
         "aarch64-darwin"
       ];
 
+      # Get around the "insecure" blocker for olm package.
+      perSystem = { system, ... }: {
+        _module.args.pkgs = import inputs.nixpkgs {
+          inherit system;
+          config.permittedInsecurePackages = [
+            "olm-3.2.16"
+          ];
+        };
+      };
+
       imports = [
         ./nix/packages.nix
         ./nix/overlays.nix

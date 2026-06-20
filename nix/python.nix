@@ -75,6 +75,10 @@ let
         pyyaml = [ ];
       };
 
+      # Override the python olm package so it doesn't build from source.
+      # Instead, it takes the package from the Nix python312.pkgs.python-olm
+      python-olm = mkPrebuiltOverride final python312.pkgs.python-olm { };
+
       faster-whisper = mkPrebuiltOverride final python312.pkgs.faster-whisper {
         av = [ ];
         ctranslate2 = [ ];
